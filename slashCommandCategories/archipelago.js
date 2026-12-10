@@ -15,6 +15,10 @@ module.exports = {
           .setDescription('Port number your game is hosted on')
           .setRequired(true))
         .addStringOption((opt) => opt
+          .setName('slot-name')
+          .setDescription('Name of a slot in the game to connect as')
+          .setRequired(true))
+        .addStringOption((opt) => opt
           .setName('server-address')
           .setDescription('Address of the Archipelago server to connect to (default: archipelago.gg)')
           .setRequired(false))
@@ -25,6 +29,7 @@ module.exports = {
       async execute(interaction) {
         const serverAddress = interaction.options.getString('server-address', false) ?? 'archipelago.gg';
         const port = interaction.options.getNumber('port');
+        const slotName = interaction.options.getString('slot-name');
         const password = interaction.options.getString('password', false) ?? null;
 
         if (interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
@@ -37,17 +42,17 @@ module.exports = {
 
         // Establish a connection to the Archipelago game
         const APInterface = new ArchipelagoInterface(interaction.channel, serverAddress, port,
-          password);
+          slotName, password);
 
         // Check if the connection was successful every half second for five seconds
         for (let i = 0; i < 10; ++i) {
           // Wait half of a second
           await new Promise((resolve) => (setTimeout(resolve, 500)));
 
-          if (APInterface.APClient.status === 'Connected') {
+          if (APInterface.isConnected()) {
             interaction.client.tempData.apInterfaces.set(interaction.channel.id, APInterface);
-            await interaction.reply({
-              content: `Connected to ${serverAddress}.`,
+            return interaction.reply({
+              content: `Connected to ${serverAddress} with slot ${slotName}.`,
               ephemeral: false,
             });
           }

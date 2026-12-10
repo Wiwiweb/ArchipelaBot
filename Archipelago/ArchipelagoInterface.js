@@ -1,4 +1,4 @@
-const { Client, ITEMS_HANDLING_FLAGS, COMMON_TAGS, SERVER_PACKET_TYPE, ConnectionStatus, CLIENT_PACKET_TYPE, PRINT_JSON_TYPE  } = require('archipelago.js');
+const { Client, SocketError, itemsHandlingFlags } = require('archipelago.js');
 const { User, MessageFlags } = require('discord.js');
 const { v4: uuid } = require('uuid');
 
@@ -7,9 +7,10 @@ class ArchipelagoInterface {
    * @param textChannel discord.js TextChannel
    * @param {string} host
    * @param {Number} port
+   * @param {string} slotName
    * @param {string|null} password optional
    */
-  constructor(textChannel, host, port, password=null) {
+  constructor(textChannel, host, port, slotName, password=null) {
     this.textChannel = textChannel;
     this.messageQueue = [];
     this.players = new Map();
@@ -17,6 +18,7 @@ class ArchipelagoInterface {
 
     this.host = host;
     this.port = port;
+    this.slotName = slotName;
     this.password = password;
 
     // Controls which messages should be printed to the channel
@@ -26,45 +28,45 @@ class ArchipelagoInterface {
     this.showChat = true;
     this.showNonAliased = true;
 
-    let connectionInfo = this.getConnectionInfo(host, port, password);
+    // Node arrays of messages already handled by a specific listener, so the generic listener can skip them
+    this.handledMessages = new WeakSet();
 
-    this.APClient.connect(connectionInfo).then(() => {
+    // Listeners persist on the client across reconnects, so they are only registered once
+    this.APClient.socket.on('printJSON', (packet) => {
+      console.log(`printJSON: type:${packet.type} - data:${JSON.stringify(packet.data)}`);
+    });
+    this.APClient.messages.on('itemSent', this.itemHandler);
+    this.APClient.messages.on('itemCheated', this.itemHandler);
+    this.APClient.messages.on('itemHinted', this.hintHandler);
+    this.APClient.messages.on('tutorial', this.tutorialHandler);
+    this.APClient.messages.on('message', this.messageHandler);
+    this.APClient.socket.on('bounced', this.bouncedHandler);
+
+    this.login().then(() => {
       this.onConnected();
       // Inform the user ArchipelaBot has connected to the game
       textChannel.send('Connection established.');
     }).catch(async (err) => {
-      if (Array.isArray(err)) {
-        err = err[0];
-      }
-      console.error('Error while trying to connect with connectionInfo:');
-      console.error(connectionInfo);
-      console.error('With trace:');
+      console.error(`Error while trying to connect to ${this.getUrl()} as ${this.slotName}:`);
       console.error(err);
       await this.textChannel.send('A problem occurred while connecting to the AP server:\n' +
         `\`\`\`${err.message}\`\`\``);
     });
   }
 
-  getConnectionInfo = (host, port, password) => {
-    return {
-      hostname: host,
-      port,
-      uuid: uuid(),
-      game: '',
-      password: password,
-      tags: [COMMON_TAGS.TEXT_ONLY],
-      items_handling: ITEMS_HANDLING_FLAGS.LOCAL_ONLY,
-    };
-  };
+  getUrl = () => `${this.host}:${this.port}`;
+
+  login = () => this.APClient.login(this.getUrl(), this.slotName, '', {
+    uuid: uuid(),
+    password: this.password ?? '',
+    tags: ['TextOnly'],
+    items: itemsHandlingFlags.minimal,
+    slotData: false,
+  });
 
   onConnected = async() => {
       // Start handling queued messages
       this.queueTimeout = setTimeout(this.queueHandler, 5000);
-
-      // Set up packet listeners
-      // this.APClient.addListener(SERVER_PACKET_TYPE.PRINT, this.printHandler);
-      this.APClient.addListener(SERVER_PACKET_TYPE.PRINT_JSON, this.printJSONHandler);
-      this.APClient.addListener(SERVER_PACKET_TYPE.BOUNCED, this.bouncedHandler);
 
       this.bounceInterval = setInterval(this.bounce, 60000);
   };
@@ -127,88 +129,68 @@ class ArchipelagoInterface {
   };
 
   /**
-   * Listen for a print packet and add that message to the message queue
-   * @param {Object} packet
-   * @returns {Promise<void>}
+   * Convert message nodes to a human-readable string, bolding player, item, and location names
+   * @param {MessageNode[]} nodes
+   * @returns {string}
    */
-  printHandler = async (packet) => {
+  formatNodes = (nodes) => nodes.map((node) => {
+    switch (node.type) {
+      case 'player':
+      case 'item':
+      case 'location':
+        return `**${node.text}**`;
+
+      default:
+        return node.text;
+    }
+  }).join('');
+
+  /**
+   * Listen for item sent/cheated messages and add them to the message queue
+   * @param {string} text
+   * @param {Item} item
+   * @param {MessageNode[]} nodes
+   */
+  itemHandler = (text, item, nodes) => {
+    this.handledMessages.add(nodes);
     this.messageQueue.push({
-      type: packet.text.includes('[Hint]') ? 'hint' : 'chat',
-      content: packet.text,
+      type: item.progression ? 'progression' : 'item',
+      content: this.formatNodes(nodes),
     });
   };
 
   /**
-   * Listen for a printJSON packet, convert it to a human-readable format, and add the message to the queue
-   * @param {Object} packet
-   * @param {String} rawMessage
-   * @returns {Promise<void>}
+   * Listen for hint messages and add them to the message queue
+   * @param {string} text
+   * @param {Item} item
+   * @param {boolean} found
+   * @param {MessageNode[]} nodes
    */
-  printJSONHandler = async (packet, rawMessage) => {
-    let message = { type: 'chat', content: '', };
+  hintHandler = (text, item, found, nodes) => {
+    this.handledMessages.add(nodes);
+    this.messageQueue.push({ type: 'hint', content: this.formatNodes(nodes) });
+  };
 
-    console.log(`printJSON: type:${packet.type} - message:${rawMessage}, - data:${JSON.stringify(packet.data)}`)
+  tutorialHandler = (text, nodes) => {
+    this.handledMessages.add(nodes);
+  };
 
-    if (packet.type == PRINT_JSON_TYPE.TUTORIAL) {
-      // Ignore
-      return
-    }
-
-    if (![PRINT_JSON_TYPE.ITEM_SEND, PRINT_JSON_TYPE.ITEM_CHEAT, PRINT_JSON_TYPE.HINT].includes(packet.type)) {
-      message.content = rawMessage;
-      this.messageQueue.push(message);
-      return;
-    }
-
-    packet.data.forEach((part) => {
-      // Plain text parts do not have a "type" property
-      if (!part.hasOwnProperty('type') && part.hasOwnProperty('text')) {
-        message.content += part.text;
-        return;
-      }
-
-      switch(part.type){
-        case 'player_id':
-          message.content += '**'+this.APClient.players.alias(parseInt(part.text, 10))+'**';
-          break;
-
-        case 'item_id':
-          const itemName = this.APClient.players.get(packet.receiving).item(parseInt(part.text, 10));
-          message.content += `**${itemName}**`;
-
-          // Identify this message as containing an item
-          if (message.type !== 'progression') { message.type = 'item'; }
-
-          // Identify if this message contains a progression item
-          if (part?.flags === 0b001) { message.type = 'progression'; }
-          break;
-
-        case 'location_id':
-          const locationName = this.APClient.players.get(packet.item.player).location(parseInt(part.text, 10));
-          message.content += `**${locationName}**`;
-          break;
-
-        case 'color':
-          message.content += part.text;
-          break;
-
-        default:
-          console.warn(`Ignoring unknown message type ${part.type} with text "${part.text}".`);
-          return;
-      }
-    });
-
-    // Identify hint messages
-    if (rawMessage.includes('[Hint]')) { message.type = 'hint'; }
-
-    this.messageQueue.push(message);
+  /**
+   * Listen for any message not handled by a more specific listener and add it to the queue as chat
+   * @param {string} text
+   * @param {MessageNode[]} nodes
+   */
+  messageHandler = (text, nodes) => {
+    if (this.handledMessages.has(nodes)) { return; }
+    this.messageQueue.push({ type: 'chat', content: text });
   };
 
   bounce = async () => {
-    this.APClient.send({
-      cmd: CLIENT_PACKET_TYPE.BOUNCE,
-      slots: [this.APClient.data.slot] // Bounce to self
-    });
+    if (!this.APClient.authenticated) {
+      return this.bounceFail();
+    }
+    // Bounce to self
+    this.APClient.bounce({ slots: [this.APClient.players.self.slot] }, {});
     this.bounceFailTimeout = setTimeout(this.bounceFail, 10000);
   };
 
@@ -226,23 +208,18 @@ class ArchipelagoInterface {
   };
 
   reconnectAttempt = async () => {
-    let connectionInfo = this.getConnectionInfo(this.host, this.port, this.password);
-    this.APClient.connect(connectionInfo).then(() => {
-      clearTimeout(this.reconnectInterval);
+    this.login().then(() => {
+      clearInterval(this.reconnectInterval);
       this.onConnected();
-      textChannel.send({
+      this.textChannel.send({
         content: "Connection reestablished.",
         flags: MessageFlags.SuppressNotifications,
       });
     }).catch(async (err) => {
-      if (Array.isArray(err)) {
-        err = err[0];
-      }
-      if (err.error.code != 'ECONNREFUSED') {// Ignore connection refused
-        clearTimeout(this.reconnectInterval);
-        console.error('Error while trying to reconnect with connectionInfo:');
-        console.error(connectionInfo);
-        console.error('With trace:');
+      // Ignore socket errors (server unreachable), keep retrying
+      if (!(err instanceof SocketError)) {
+        clearInterval(this.reconnectInterval);
+        console.error(`Error while trying to reconnect to ${this.getUrl()} as ${this.slotName}:`);
         console.error(err);
 
         await this.textChannel.send('A problem occurred while attempting to reconnect to the AP server:\n' +
@@ -273,17 +250,18 @@ class ArchipelagoInterface {
   getAliases = () => this.players;
 
   /**
-   * Determine the status of the ArchipelagoClient object
-   * @returns {ConnectionStatus}
+   * Determine whether the ArchipelagoClient object is connected and authenticated
+   * @returns {boolean}
    */
-  getStatus = () => this.APClient.status;
+  isConnected = () => this.APClient.authenticated;
 
   /** Close the WebSocket connection on the ArchipelagoClient object */
   disconnect = () => {
     clearTimeout(this.queueTimeout);
-    clearTimeout(this.bounceInterval);
-    clearTimeout(this.reconnectInterval);
-    this.APClient.disconnect();
+    clearTimeout(this.bounceFailTimeout);
+    clearInterval(this.bounceInterval);
+    clearInterval(this.reconnectInterval);
+    this.APClient.socket.disconnect();
   };
 
   /**
