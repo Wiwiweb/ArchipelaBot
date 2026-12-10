@@ -8,17 +8,17 @@
     "registerCommands": "node scripts/registerSlashCommands.js"
   },
   "dependencies": {
-    "archipelago.js": "^1.1.0",
-    "ascii-table3": "^0.9.0",
-    "axios": "^1.6.5",
-    "discord.js": "^14.14.1",
-    "form-data": "^4.0.0",
-    "moment-timezone": "^0.5.44",
-    "tmp": "^0.2.1",
-    "uuid": "^9.0.1"
+    "archipelago.js": "^2.1.0",
+    "ascii-table3": "^1.0.4",
+    "axios": "^1.22.0",
+    "discord.js": "^14.28.1",
+    "form-data": "^4.0.7",
+    "moment-timezone": "^0.6.6",
+    "tmp": "^0.2.7",
+    "uuid": "^14.0.3"
   },
   "devDependencies": {
     "depcheck": "^1.4.7",
-    "eslint": "^8.56.0"
+    "eslint": "^10.16.0"
   }
 }
