@@ -1,5 +1,5 @@
 const ArchipelagoInterface = require('../Archipelago/ArchipelagoInterface');
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { AsciiTable3, AlignmentEnum } = require('ascii-table3');
 
 module.exports = {
@@ -36,7 +36,7 @@ module.exports = {
           return interaction.reply({
             content: 'An Archipelago game is already being monitored in this channel ' +
               'and must be disconnected before a new game can be monitored.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -53,7 +53,6 @@ module.exports = {
             interaction.client.tempData.apInterfaces.set(interaction.channel.id, APInterface);
             return interaction.reply({
               content: `Connected to ${serverAddress} with slot ${slotName}.`,
-              ephemeral: false,
             });
           }
         }
@@ -61,7 +60,6 @@ module.exports = {
         // If the client fails to connect, notify the user
         return interaction.reply({
           content: `Unable to connect to AP server at ${serverAddress}.`,
-          ephemeral: false,
         });
       },
     },
@@ -75,7 +73,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -101,7 +99,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -126,7 +124,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -156,7 +154,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -185,7 +183,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -204,7 +202,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -223,7 +221,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -242,7 +240,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -261,7 +259,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -281,7 +279,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -301,7 +299,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -321,7 +319,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
@@ -339,7 +337,7 @@ module.exports = {
         if (!interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
           return interaction.reply({
             content: 'There is no Archipelago game being monitored in this channel.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
 
