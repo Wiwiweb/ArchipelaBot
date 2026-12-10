@@ -7,10 +7,9 @@ class ArchipelagoInterface {
    * @param textChannel discord.js TextChannel
    * @param {string} host
    * @param {Number} port
-   * @param {string} slotName
    * @param {string|null} password optional
    */
-  constructor(textChannel, host, port, slotName, password=null) {
+  constructor(textChannel, host, port, password=null) {
     this.textChannel = textChannel;
     this.messageQueue = [];
     this.players = new Map();
@@ -18,7 +17,6 @@ class ArchipelagoInterface {
 
     this.host = host;
     this.port = port;
-    this.slotName = slotName;
     this.password = password;
 
     // Controls which messages should be printed to the channel
@@ -28,7 +26,7 @@ class ArchipelagoInterface {
     this.showChat = true;
     this.showNonAliased = true;
 
-    let connectionInfo = this.getConnectionInfo(host, port, slotName, password);
+    let connectionInfo = this.getConnectionInfo(host, port, password);
 
     this.APClient.connect(connectionInfo).then(() => {
       this.onConnected();
@@ -47,13 +45,12 @@ class ArchipelagoInterface {
     });
   }
 
-  getConnectionInfo = (host, port, slotName, password) => {
+  getConnectionInfo = (host, port, password) => {
     return {
       hostname: host,
       port,
       uuid: uuid(),
       game: '',
-      name: slotName,
       password: password,
       tags: [COMMON_TAGS.TEXT_ONLY],
       items_handling: ITEMS_HANDLING_FLAGS.LOCAL_ONLY,
@@ -229,7 +226,7 @@ class ArchipelagoInterface {
   };
 
   reconnectAttempt = async () => {
-    let connectionInfo = this.getConnectionInfo(this.host, this.port, this.slotName, this.password);
+    let connectionInfo = this.getConnectionInfo(this.host, this.port, this.password);
     this.APClient.connect(connectionInfo).then(() => {
       clearTimeout(this.reconnectInterval);
       this.onConnected();

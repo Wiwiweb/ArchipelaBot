@@ -10,26 +10,21 @@ module.exports = {
         .setName('ap-connect')
         .setDescription('Begin monitoring an Archipelago game in the current text channel')
         .setDMPermission(false)
-        .addStringOption((opt) => opt
-          .setName('server-address')
-          .setDescription('Server address and port (ex. archipelago.gg) of the Archipelago server to connect to')
-          .setRequired(true))
         .addNumberOption((opt) => opt
           .setName('port')
           .setDescription('Port number your game is hosted on')
           .setRequired(true))
         .addStringOption((opt) => opt
-          .setName('slot-name')
-          .setDescription('`name` field in your settings file')
-          .setRequired(true))
+          .setName('server-address')
+          .setDescription('Address of the Archipelago server to connect to (default: archipelago.gg)')
+          .setRequired(false))
         .addStringOption((opt) => opt
           .setName('password')
           .setDescription('Optional password required to connect to the server')
           .setRequired(false)),
       async execute(interaction) {
-        const serverAddress = interaction.options.getString('server-address');
+        const serverAddress = interaction.options.getString('server-address', false) ?? 'archipelago.gg';
         const port = interaction.options.getNumber('port');
-        const slotName = interaction.options.getString('slot-name');
         const password = interaction.options.getString('password', false) ?? null;
 
         if (interaction.client.tempData.apInterfaces.has(interaction.channel.id)) {
@@ -42,22 +37,22 @@ module.exports = {
 
         // Establish a connection to the Archipelago game
         const APInterface = new ArchipelagoInterface(interaction.channel, serverAddress, port,
-          slotName, password);
+          password);
 
         // Check if the connection was successful every half second for five seconds
-        for (let i=0; i<10; ++i){
+        for (let i = 0; i < 10; ++i) {
           // Wait half of a second
           await new Promise((resolve) => (setTimeout(resolve, 500)));
 
           if (APInterface.APClient.status === 'Connected') {
             interaction.client.tempData.apInterfaces.set(interaction.channel.id, APInterface);
             await interaction.reply({
-              content: `Connected to ${serverAddress} with slot ${slotName}.`,
+              content: `Connected to ${serverAddress}.`,
               ephemeral: false,
             });
           }
         }
-
+ 
         // If the client fails to connect, notify the user
         return interaction.reply({
           content: `Unable to connect to AP server at ${serverAddress}.`,
