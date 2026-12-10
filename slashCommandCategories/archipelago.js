@@ -52,11 +52,11 @@ module.exports = {
           if (APInterface.isConnected()) {
             interaction.client.tempData.apInterfaces.set(interaction.channel.id, APInterface);
             return interaction.reply({
-              content: `Connected to ${serverAddress} with slot ${slotName}.`,
+              content: `Connected to ${serverAddress}:${port} with slot ${slotName}.`,
             });
           }
         }
- 
+
         // If the client fails to connect, notify the user
         return interaction.reply({
           content: `Unable to connect to AP server at ${serverAddress}.`,

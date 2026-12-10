@@ -10,7 +10,7 @@ class ArchipelagoInterface {
    * @param {string} slotName
    * @param {string|null} password optional
    */
-  constructor(textChannel, host, port, slotName, password=null) {
+  constructor(textChannel, host, port, slotName, password = null) {
     this.textChannel = textChannel;
     this.messageQueue = [];
     this.players = new Map();
@@ -64,11 +64,11 @@ class ArchipelagoInterface {
     slotData: false,
   });
 
-  onConnected = async() => {
-      // Start handling queued messages
-      this.queueTimeout = setTimeout(this.queueHandler, 5000);
+  onConnected = async () => {
+    // Start handling queued messages
+    this.queueTimeout = setTimeout(this.queueHandler, 5000);
 
-      this.bounceInterval = setInterval(this.bounce, 60000);
+    this.bounceInterval = setInterval(this.bounce, 60000);
   };
 
   /**
@@ -83,24 +83,24 @@ class ArchipelagoInterface {
       let hasKnownAlias = this.handleAliases(message)
       if (!this.showNonAliased && !hasKnownAlias) { continue; }
 
-      switch(message.type) {
+      switch (message.type) {
         case 'hint':
-        // Ignore hint messages if they should not be displayed
+          // Ignore hint messages if they should not be displayed
           if (!this.showHints) { continue; }
           break;
 
         case 'item':
-        // Ignore item messages if they should not be displayed
+          // Ignore item messages if they should not be displayed
           if (!this.showItems) { continue; }
           break;
 
         case 'progression':
-        // Ignore progression messages if they should not be displayed
+          // Ignore progression messages if they should not be displayed
           if (!this.showProgression) { continue; }
           break;
 
         case 'chat':
-        // Ignore chat messages if they should not be displayed
+          // Ignore chat messages if they should not be displayed
           if (!this.showChat) { continue; }
           break;
 
